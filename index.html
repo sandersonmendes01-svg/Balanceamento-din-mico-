@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Balanceamento Dinâmico de Rotores</title>
+    <style>
+        :root {
+            --primary: #2563eb;
+            --dark: #1e293b;
+            --light: #f8fafc;
+            --border: #cbd5e1;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--light);
+            color: var(--dark);
+            margin: 0;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1100px;
+            margin: 0 auto;
+            background: white;
+            padding: 20px;
+            border-radius: 12px;
+            box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1);
+        }
+
+        h1 {
+            text-align: center;
+            color: var(--primary);
+            margin-bottom: 20px;
+        }
+
+        .main-layout {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 30px;
+        }
+
+        @media (max-width: 768px) {
+            .main-layout {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .form-section {
+            background: #f1f5f9;
+            padding: 20px;
+            border-radius: 8px;
+            border: 1px solid var(--border);
+        }
+
+        .form-group {
+            margin-bottom: 15px;
+        }
+
+        label {
+            display: block;
+            font-weight: 600;
+            margin-bottom: 5px;
+            font-size: 14px;
+        }
+
+        input, select {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            box-sizing: border-box;
+            font-size: 16px;
+        }
+
+        button {
+            width: 100%;
+            background-color: var(--primary);
+            color: white;
+            border: none;
+            padding: 12px;
+            font-size: 16px;
+            font-weight: bold;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: background 0.2s;
+            margin-top: 10px;
+        }
+
+        button:hover {
+            background-color: #1d4ed8;
+        }
+
+        .graph-section {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+
+        canvas {
+            background: #ffffff;
+            border: 1px solid var(--border);
+            border-radius: 50%;
+            box-shadow: inset 0 0 10px rgba(0,0,0,0.05);
+        }
+
+        .results {
+            margin-top: 20px;
+            background: #e2e8f0;
+            padding: 15px;
+            border-radius: 6px;
+            font-weight: bold;
+        }
+
+        .legend {
+            display: flex;
+            gap: 15px;
+            margin-top: 10px;
+            font-size: 12px;
+        }
+        .legend-item { display: flex; align-items: center; gap: 5px; }
+        .color-vibe { width: 12px; height: 12px; background: red; border-radius: 50%; }
+        .color-peso { width: 12px; height: 12px; background: green; border-radius: 50%; }
+        .color-pa { width: 12px; height: 12px; background: #94a3b8; border-radius: 50%; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>Calculadora de Balanceamento Dinâmico (1 Plano)</h1>
+    
+    <div class="main-layout">
+        <div class="form-section">
+            <h3>Dados do Rotor & Medições</h3>
+            
+            <div class="form-group">
+                <label for="pas">Número de Pás / Divisões:</label>
+                <input type="number" id="pas" value="4" min="2" max="36">
+            </div>
+
+            <div class="form-group">
+                <label for="rpm">Rotação (RPM):</label>
+                <input type="number" id="rpm" value="1750" min="1">
+            </div>
+
+            <div class="form-group">
+                <label for="raio">Raio do Perímetro de Fixação (mm):</label>
+                <input type="number" id="raio" value="150" min="1">
+            </div>
+
+            <hr style="border: 0; border-top: 1px solid var(--border); margin: 20px 0;">
+            <h3>Vibração Inicial (Original)</h3>
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+                <div class="form-group">
+                    <label for="v_o">Amplitude (V0):</label>
+                    <input type="number" id="v_o" value="5.2" step="0.1">
+                </div>
+                <div class="form-group">
+                    <label for="f_o">Fase Inicial (°):</label>
+                    <input type="number" id="f_o" value="45" min="0" max="360">
+                </div>
+            </div>
+
+            <h3>Vibração com Massa de Teste</h3>
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+                <div class="form-group">
+                    <label for="m_t">Massa de Teste (g):</label>
+                    <input type="number" id="m_t" value="10" step="0.1">
+                </div>
+                <div class="form-group">
+                    <label for="f_t">Fase da M. Teste (°):</label>
+                    <input type="number" id="f_t" value="0" min="0" max="360">
+                </div>
+            </div>
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+                <div class="form-group">
+                    <label for="v_c">Amplitude (V_teste):</label>
+                    <input type="number" id="v_c" value="3.1" step="0.1">
+                </div>
+                <div class="form-group">
+                    <label for="f_c">Fase Nova (°):</label>
+                    <input type="number" id="f_c" value="120" min="0" max="360">
+                </div>
+            </div>
+
+            <button onclick="calcularBalanceamento()">Calcular Solução</button>
+
+            <div class="results" id="resultados">
+                Clique em calcular para ver os resultados.
+            </div>
+        </div>
+
+        <div class="graph-section">
+            <h3>Diagrama Vetorial do Rotor</h3>
+            <canvas id="rotorCanvas" width="400" height="400"></canvas>
+            
+            <div class="legend">
+                <div class="legend-item"><div class="color-pa"></div> Pás do Rotor</div>
+                <div class="legend-item"><div class="color-vibe"></div> Vetor Vibração (Original)</div>
+                <div class="legend-item"><div class="color-peso"></div> Posição Peso Correção</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // Inicializar o canvas ao carregar a página
+    window.onload = function() {
+        desenharRotor(0, 0, 4);
+    };
+
+    function degToRad(deg) {
+        return deg * Math.PI / 180;
+    }
+
+    function radToDeg(rad) {
+        let deg = rad * 180 / Math.PI;
+        return deg < 0 ? deg + 360 : deg;
+    }
+
+    function calcularBalanceamento() {
+        // Obter valores do formulário
+        const pas = parseInt(document.getElementById('pas').value);
+        const rpm = parseFloat(document.getElementById('rpm').value);
+        const raio = parseFloat(document.getElementById('raio').value);
+        
+        const V0 = parseFloat(document.getElementById('v_o').value);
+        const F0 = degToRad(parseFloat(document.getElementById('f_o').value));
+        
+        const Mt = parseFloat(document.getElementById('m_t').value);
+        const Ft = degToRad(parseFloat(document.getElementById('f_t').value));
+        
+        const Vc = parseFloat(document.getElementById('v_c').value);
+        const Fc = degToRad(parseFloat(document.getElementById('f_c').value));
+
+        // Componentes retangulares dos vetores de vibração
+        // V0 (Vibração original)
+        const V0_x = V0 * Math.cos(F0);
+        const V0_y = V0 * Math.sin(F0);
+
+        // Vc (Vibração com massa de teste)
+        const Vc_x = Vc * Math.cos(Fc);
+        const Vc_y = Vc * Math.sin(Fc);
+
+        // Vetor de efeito da massa de teste: O = Vc - V0
+        const O_x = Vc_x - V0_x;
+        const O_y = Vc_y - V0_y;
+        const O_amp = Math.sqrt(O_x*O_x + O_y*O_y);
+        const O_fase = Math.atan2(O_y, O_x);
+
+        if(O_amp === 0) {
+            alert("Erro: A massa de teste não alterou a vibração. Aumente o peso de teste.");
+            return;
+        }
+
+        // Sensibilidade do sistema (Vibração por grama)
+        const alfa_amp = O_amp / Mt;
+        const alfa_fase = O_fase - Ft;
+
+        // Cálculo da Massa de Correção (Mc)
+        // Mc = - V0 / alfa
+        const Mc_amp = V0 / alfa_amp;
+        let Mc_fase = F0 - alfa_fase + Math.PI; // +180 graus (ou +PI) para contrapeso
+        
+        // Normalizar ângulo para 0-360
+        let Mc_fase_deg = radToDeg(Mc_fase) % 360;
+
+        // Identificar em qual pá ou proximidade colocar a massa
+        const angulo_por_pa = 360 / pas;
+        const pa_proxima = Math.round(Mc_fase_deg / angulo_por_pa) % pas;
+        const numero_pa_real = pa_proxima === 0 ? pas : pa_proxima;
+
+        // Força centrífuga residual gerada (Apenas a título de informação física baseada na rotação)
+        // F = m * w^2 * r
+        const w = (2 * Math.PI * rpm) / 60;
+        const r_metros = raio / 1000;
+        const m_kg = Mc_amp / 1000;
+        const forca_centrifuga = m_kg * Math.pow(w, 2) * r_metros;
+
+        // Exibir resultados
+        document.getElementById('resultados').innerHTML = `
+            <p style="color:var(--primary); margin-top:0;">Solução Encontrada:</p>
+            Massa de Adição: <span style="color:#16a34a">${Mc_amp.toFixed(2)} g</span><br>
+            Fase de Aplicação: <span>${Mc_fase_deg.toFixed(1)}°</span><br>
+            Instalar próximo à Pá: <span style="color:#d97706">#${numero_pa_real}</span> (Ref: 0° na Pá 1)<br>
+            <small style="font-weight:normal; display:block; margin-top:5px; color:#64748b">
+                Força Centrifuga Corretiva: ${forca_centrifuga.toFixed(1)} N
+            </small>
+        `;
+
+        // Atualizar Gráfico
+        desenharRotor(parseFloat(document.getElementById('f_o').value), Mc_fase_deg, pas);
+    }
+
+    function desenharRotor(faseV0, faseMc, numPas) {
+        const canvas = document.getElementById('rotorCanvas');
+        const ctx = canvas.getContext('2d');
+        const cx = canvas.width / 2;
+        const cy = canvas.height / 2;
+        const rMax = 160;
+
+        // Limpar canvas
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+        // Desenhar círculos concêntricos de grade
+        ctx.strokeStyle = '#e2e8f0';
+        ctx.lineWidth = 1;
+        for(let r = 40; r <= rMax; r += 40) {
+            ctx.beginPath();
+            ctx.arc(cx, cy, r, 0, 2*Math.PI);
+            ctx.stroke();
+        }
+
+        // Desenhar Eixos X e Y
+        ctx.strokeStyle = '#cbd5e1';
+        ctx.beginPath(); ctx.moveTo(cx - rMax, cy); ctx.lineTo(cx + rMax, cy); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(cx, cy - rMax); ctx.lineTo(cx, cy + rMax); ctx.stroke();
+
+        // Desenhar as Pás do Rotor
+        ctx.strokeStyle = '#94a3b8';
+        ctx.lineWidth = 2;
+        ctx.fillStyle = '#64748b';
+        ctx.font = '11px sans-serif';
+        for(let i = 0; i < numPas; i++) {
+            let anguloDeg = i * (360 / numPas);
+            let anguloRad = degToRad(anguloDeg);
+            let px = cx + (rMax - 15) * Math.cos(anguloRad);
+            let py = cy - (rMax - 15) * Math.sin(anguloRad); // Inverte Y no canvas
+            
+            ctx.beginPath();
+            ctx.moveTo(cx, cy);
+            ctx.lineTo(px, py);
+            ctx.stroke();
+
+            // Marcador de texto da Pá
+            ctx.fillText("Pá " + (i + 1), px - 10, py - 5);
+        }
+
+        // Se houver cálculo (valores diferentes de zero), desenha os vetores dinâmicos
+        if (faseV0 !== 0 || faseMc !== 0) {
+            // 1. Vetor de Vibração Original (Vermelho)
+            let radV0 = degToRad(faseV0);
+            let v0x = cx + (rMax - 30) * Math.cos(radV0);
+            let v0y = cy - (rMax - 30) * Math.sin(radV0);
+            desenharSeta(ctx, cx, cy, v0x, v0y, 'red', 3);
+
+            // 2. Vetor da Massa de Correção (Verde)
+            let radMc = degToRad(faseMc);
+            let mcx = cx + (rMax - 40) * Math.cos(radMc);
+            let mcy = cy - (rMax - 40) * Math.sin(radMc);
+            desenharSeta(ctx, cx, cy, mcx, mcy, 'green', 4);
+            
+            // Esfera representando o peso colado
+            ctx.beginPath();
+            ctx.arc(mcx, mcy, 8, 0, 2*Math.PI);
+            ctx.fillStyle = 'green';
+            ctx.fill();
+        }
+
+        // Centro do rotor
+        ctx.beginPath();
+        ctx.arc(cx, cy, 6, 0, 2*Math.PI);
+        ctx.fillStyle = varToString('--dark');
+        ctx.fill();
+    }
+
+    function desenharSeta(ctx, fromx, fromy, tox, toy, color, width) {
+        var headlen = 10; // Tamanho da ponta da seta
+        var dx = tox - fromx;
+        var dy = toy - fromy;
+        var angle = Math.atan2(dy, dx);
+        ctx.strokeStyle = color;
+        ctx.lineWidth = width;
+        ctx.beginPath();
+        ctx.moveTo(fromx, fromy);
+        ctx.lineTo(tox, toy);
+        ctx.stroke();
+        
+        ctx.beginPath();
+        ctx.moveTo(tox, toy);
+        ctx.lineTo(tox - headlen * Math.cos(angle - Math.PI / 6), toy - headlen * Math.sin(angle - Math.PI / 6));
+        ctx.lineTo(tox - headlen * Math.cos(angle + Math.PI / 6), toy - headlen * Math.sin(angle + Math.PI / 6));
+        ctx.closePath();
+        ctx.fillStyle = color;
+        ctx.fill();
+    }
+
+    function varToString(prop) {
+        return getComputedStyle(document.documentElement).getPropertyValue(prop).trim();
+    }
+</script>
+
+</body>
+</html>
